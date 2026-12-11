@@ -4,19 +4,24 @@ using UnityEngine;
 public class EnemySpawner : MonoBehaviour
 {
     [System.Serializable]
-    public class SpawnEntry
+    private class SpawnEntry
     {
-        public GameObject enemyPrefab;
-        public float interval = 2f;
-        public float minInterval = 0.5f;
-        public float rampFactor = 0.95f;
+        public GameObject prefab;
+        public float weight = 1f;
         public bool spawnsOnGround;
 
         [System.NonSerialized] public float timer;
     }
 
-    [SerializeField] private SpawnEntry[] spawnEntries;
+    [SerializeField] private SpawnEntry[] entries;
 
+    [Header("Timing")]
+    [SerializeField] private float spawnInterval = 2f;
+    [SerializeField] private float minInterval = 0.5f;
+    [SerializeField] private float rampFactor = 0.95f;
+    private float spawnTimer;
+
+    [Header("Spawn Area")]
     [SerializeField] private Transform player;
     [SerializeField] private LayerMask groundLayer;
     private float minSpawn = 0.1f;
@@ -27,32 +32,50 @@ public class EnemySpawner : MonoBehaviour
 
     private void Start()
     {
-        foreach (SpawnEntry entry in spawnEntries)
-        {
-            entry.timer = entry.interval;
-        }
+        spawnTimer = spawnInterval;
     }
 
     private void Update()
     {
-        foreach (SpawnEntry entry in spawnEntries)
-        {
-            entry.timer -= Time.deltaTime;
-            if (entry.timer > 0) continue;
+        if (entries == null || entries.Length == 0) return;
+        spawnTimer -= Time.deltaTime;
+        if (spawnTimer >= 0f) return;
 
-            Vector3 validSpawn = getSpawnPos(entry);
-            Spawn(entry, validSpawn);
-            entry.interval = Mathf.Max(entry.minInterval, entry.interval * entry.rampFactor);
-            entry.timer = entry.interval;
+        TrySpawn(PickEntry());
+        spawnInterval = Mathf.Max(minInterval, spawnInterval * rampFactor);
+        spawnTimer = spawnInterval;
+    }
+
+    private SpawnEntry PickEntry()
+    {
+        float total = 0f;
+        foreach (SpawnEntry entry in entries)
+        {
+            total += entry.weight;
+        }
+
+        float roll = Random.Range(0f, total);
+
+        foreach (SpawnEntry entry in entries)
+        {
+            if (roll < entry.weight) return entry;
+            roll -= entry.weight;
+        }
+
+        return entries[entries.Length - 1]; //fallback
+    }
+
+    private void TrySpawn(SpawnEntry entry)
+    {
+        if (entry == null || entry.prefab == null) return;
+
+        if (TryGetSpawnPosition(entry, out Vector2 pos))
+        {
+            Instantiate(entry.prefab, pos, Quaternion.identity);
         }
     }
 
-    public void Spawn(SpawnEntry enemyPrefab, Vector3 spawnPos)
-    {
-        Instantiate(enemyPrefab.enemyPrefab, spawnPos, Quaternion.identity);
-    }
-
-    private Vector3 getSpawnPos(SpawnEntry entry)
+    private bool TryGetSpawnPosition(SpawnEntry entry, out Vector2 position)
     {
         bool validSpawn = false;
         Vector3 spawnPos = new Vector3(0f, 0f, 0f);
@@ -78,10 +101,12 @@ public class EnemySpawner : MonoBehaviour
 
             if (!groundSpawn && !tooCloseToPlayer)
             {
-                validSpawn = true;
+                position = spawnPos;
+                return true;
             }
         }
-      
-        return spawnPos;
+
+        position = default;
+        return false;
     }
 }

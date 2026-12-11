@@ -9,6 +9,7 @@ public class Zombie : Enemy
     [SerializeField] private float landingCheckDepth = 2.0f;
     [SerializeField] private float jumpUpVelocity = 7f;
     [SerializeField] private float jumpAcrossVelocity = 3.5f;
+    [SerializeField] private float fallCheckDepth = 20f;
 
     private GroundCheck groundCheck;
     private Collider2D collider;
@@ -27,34 +28,68 @@ public class Zombie : Enemy
         {
             return;
         }
+        
+        groundCheck.GetIsGrounded(isJumping);
+        anim.SetBool("isGrounded", groundCheck.IsGrounded);
 
         if (isJumping && rb.linearVelocity.y <= 0f && groundCheck.IsGrounded)
         {
             isJumping = false;
         }
 
-        anim.SetBool("isGrounded", groundCheck.GetIsGrounded(isJumping));
+        if (isStunned)
+        {
+            groundCheck.GetIsGrounded(false);
+
+            if (groundCheck.IsGrounded)
+            {
+                rb.gravityScale = 0f;
+                rb.linearVelocity = Vector2.zero;
+            }
+            else
+            {
+                rb.gravityScale = normalGravity;
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            }
+            return;
+        }
+
         float dx = player.position.x - rb.position.x;
         float direction = Mathf.Abs(dx) > 0.1f ? Mathf.Sign(dx) : 0f;
         FaceTowards(-dx);
 
-        if (groundCheck.IsGrounded && !isJumping && !AtEdge(direction))
-        {
-            anim.SetTrigger("MoveTrigger");
-            rb.gravityScale = 0;
-            Vector2 slopeDir = -Vector2.Perpendicular(groundCheck.GroundNormal).normalized;
+        bool grounded = groundCheck.IsGrounded && !isJumping;
 
-            rb.linearVelocity = slopeDir * direction * speed;
-        } 
-        else if (groundCheck.IsGrounded && !isJumping && AtEdge(direction))
+        if (grounded && AtEdge(direction))
         {
-            Debug.DrawRay(rb.position, groundCheck.GroundNormal * 1.5f, Color.red);
-
             if (CanLandAcross(direction))
             {
                 Jump(direction);
                 return;
             }
+
+            if (!HasGroundBelow(direction))
+            {
+                rb.gravityScale = 0f;
+                rb.linearVelocity = Vector2.zero;
+                return;
+            }
+        } 
+        
+        if (grounded)
+        {
+            rb.gravityScale = 0f;
+            Vector2 slopeDir = -Vector2.Perpendicular(groundCheck.GroundNormal).normalized;
+            rb.linearVelocity = slopeDir * direction * speed;
+        }
+        else
+        {
+            rb.gravityScale = normalGravity;
+
+        if (!isJumping)
+        {
+            rb.linearVelocity = new Vector2(direction * speed, rb.linearVelocity.y);
+        }
         }
     }
 
@@ -70,6 +105,12 @@ public class Zombie : Enemy
     {
         Vector2 posCheckOrigin = FeetPosition + Vector2.right * direction * (collider.bounds.extents.x + edgeCheckDist + landingCheckDepth);
         return Physics2D.Raycast(posCheckOrigin, Vector2.down, edgeCheckDepth, groundLayer);
+    }
+
+    private bool HasGroundBelow(float direction)
+    {
+        Vector2 origin = FeetPosition + Vector2.right * direction * (collider.bounds.extents.x + edgeCheckDist);
+        return Physics2D.Raycast(origin, Vector2.down, fallCheckDepth, groundLayer);
     }
 
     private void Jump(float direction)

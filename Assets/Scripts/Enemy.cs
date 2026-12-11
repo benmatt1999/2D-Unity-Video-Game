@@ -1,4 +1,5 @@
 using System;
+using NUnit.Framework;
 using UnityEngine;
 
 public class Enemy : MonoBehaviour
@@ -17,6 +18,7 @@ public class Enemy : MonoBehaviour
     protected int enemyDamage = 1;
     protected bool isDead = false;
     protected float normalGravity = 3f;
+    protected bool isStunned;
 
     protected virtual void Awake()
     {
@@ -50,6 +52,8 @@ public class Enemy : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D hit)
     {
+        if (isStunned || isDead) return;
+
         PlayerHealth playerHealth = hit.GetComponentInParent<PlayerHealth>();
         if (playerHealth != null)
         {
@@ -78,16 +82,14 @@ public class Enemy : MonoBehaviour
 
     private void EnableStun()
     {
+        isStunned = true;
         rb.linearVelocity = Vector2.zero;
-        rb.bodyType = RigidbodyType2D.Kinematic;
         anim.SetTrigger("StunedTrigger");
-        hitbox.enabled = false;
     }
 
     private void DisableStun()
     {
-        hitbox.enabled = true;
-        rb.bodyType = RigidbodyType2D.Dynamic;
+        isStunned = false;
     }
 
     public void DestroySelf()
