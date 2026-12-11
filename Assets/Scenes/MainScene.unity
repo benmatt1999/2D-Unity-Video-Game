@@ -3621,22 +3621,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 24dd29bd342457546ac393fb10d557d5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
-  spawnEntries:
-  - enemyPrefab: {fileID: 5840038882737305133, guid: f4602107911282542bfd45e2bf6bb648, type: 3}
-    interval: 10
-    minInterval: 0.5
-    rampFactor: 0.99
+  entries:
+  - prefab: {fileID: 5840038882737305133, guid: f4602107911282542bfd45e2bf6bb648, type: 3}
+    weight: 4
     spawnsOnGround: 0
-  - enemyPrefab: {fileID: 6981722426433150837, guid: c7ba699d54ffef146a65ae69b8cb2961, type: 3}
-    interval: 15
-    minInterval: 0.5
-    rampFactor: 0.99
-    spawnsOnGround: 0
-  - enemyPrefab: {fileID: 5284643900520674695, guid: 027b1c9cd4f5b4344995f03cc92fd18e, type: 3}
-    interval: 12
-    minInterval: 0.5
-    rampFactor: 0.99
+  - prefab: {fileID: 5284643900520674695, guid: 027b1c9cd4f5b4344995f03cc92fd18e, type: 3}
+    weight: 4
     spawnsOnGround: 1
+  - prefab: {fileID: 6981722426433150837, guid: c7ba699d54ffef146a65ae69b8cb2961, type: 3}
+    weight: 2
+    spawnsOnGround: 0
+  spawnInterval: 2
+  minInterval: 0.5
+  rampFactor: 0.95
   player: {fileID: 100185048}
   groundLayer:
     serializedVersion: 2

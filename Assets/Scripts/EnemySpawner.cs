@@ -18,7 +18,7 @@ public class EnemySpawner : MonoBehaviour
     [Header("Timing")]
     [SerializeField] private float spawnInterval = 2f;
     [SerializeField] private float minInterval = 0.5f;
-    [SerializeField] private float rampFactor = 0.95f;
+    [SerializeField] private float rampFactor = 0.98f;
     private float spawnTimer;
 
     [Header("Spawn Area")]
